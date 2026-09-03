@@ -2,7 +2,7 @@
     "name": "procfsroot",
     "portsAttributes": {
         "6060": {
-            "label": "enumflag package documentation",
+            "label": "procfsroot package documentation",
             "onAutoForward": "notify",
             "protocol": "http"
         }
