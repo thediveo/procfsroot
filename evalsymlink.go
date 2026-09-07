@@ -18,6 +18,7 @@ import (
 	"errors"
 	"io/fs"
 	"path"
+	"strings"
 	"syscall"
 )
 
@@ -39,6 +40,8 @@ const (
 // that it only works on a unix-like filesystem and operates relative to an
 // enforced root path.
 //
+// The root path is taken absolute.
+//
 // For instance, EvalSymlinks can be used to evaluate symlinks inside another
 // mount namespace via the /proc/[PID]/root wormholes.
 //
@@ -52,6 +55,7 @@ const (
 // when chasing symbolic links: in some use cases the final path component
 // should be taken as is instead of resolving it to the path it points to.
 func EvalSymlinks(abspath, root string, pathhandling EvalSymlinkPathHandling) (string, error) {
+	root = strings.TrimPrefix(root, "/")
 	if len(abspath) < 1 || abspath[0] != '/' {
 		abspath = "/" + abspath
 	}
@@ -117,7 +121,7 @@ func EvalSymlinks(abspath, root string, pathhandling EvalSymlinkPathHandling) (s
 			break
 		}
 		wormpath := root + dest
-		stat, err := slinker.Lstat(wormpath)
+		stat, err := readlinkFS.Lstat(wormpath)
 		if err != nil {
 			return "", err
 		}
@@ -137,7 +141,7 @@ func EvalSymlinks(abspath, root string, pathhandling EvalSymlinkPathHandling) (s
 		if jumps > 255 {
 			return "", errors.New("procfsroot.EvalSymlinks: too many symlinks")
 		}
-		link, err := slinker.Readlink(wormpath)
+		link, err := readlinkFS.ReadLink(wormpath)
 		if err != nil {
 			return "", err
 		}

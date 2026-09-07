@@ -19,26 +19,6 @@ import (
 	"os"
 )
 
-// slinker defaults to using the os package functionality for reading and
+// readlinkFS defaults to using the os package functionality for reading and
 // stat'ing symbolic links. It can be replaced when under test.
-var slinker symlinker = &osSymlinker{}
-
-// symlinker supports reading and stat'ing symbolic links.
-type symlinker interface {
-	Readlink(name string) (string, error)
-	Lstat(name string) (fs.FileInfo, error)
-}
-
-// osSymlinker implements the symlinker interface using os stdlib functionality.
-// We use it in production for direct, un-mocked access.
-type osSymlinker struct{}
-
-var _ symlinker = (*osSymlinker)(nil)
-
-func (o *osSymlinker) Readlink(name string) (string, error) {
-	return os.Readlink(name)
-}
-
-func (o *osSymlinker) Lstat(name string) (fs.FileInfo, error) {
-	return os.Lstat(name)
-}
+var readlinkFS fs.ReadLinkFS = os.DirFS("/").(fs.ReadLinkFS)
