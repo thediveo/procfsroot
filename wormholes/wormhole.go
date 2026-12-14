@@ -139,7 +139,7 @@ func (w *FS) Lstat(name string) (fs.FileInfo, error) {
 // The caller is permitted to modify the returned byte slice. This method should
 // return a copy of the underlying data.
 func (w *FS) ReadFile(name string) ([]byte, error) {
-	name, err := w.evilSymlinks(name, procfsroot.EvalExceptLast, "readfile")
+	name, err := w.evilSymlinks(name, procfsroot.EvalFullPath, "readfile")
 	if err != nil {
 		return nil, err
 	}
@@ -153,7 +153,7 @@ func (w *FS) ReadFile(name string) ([]byte, error) {
 // ReadDir reads the named directory and returns a list of directory entries
 // sorted by filename.
 func (w *FS) ReadDir(name string) ([]fs.DirEntry, error) {
-	name, err := w.evilSymlinks(name, procfsroot.EvalExceptLast, "readdir")
+	name, err := w.evilSymlinks(name, procfsroot.EvalFullPath, "readdir")
 	if err != nil {
 		return nil, err
 	}

@@ -176,4 +176,42 @@ var _ = Describe("wormhole FS", func() {
 
 	})
 
+	When("following absolute symbolic links", func() {
+
+		// Returns a subtree FS of a temporary directory with an absolute
+		// symbolic link to a file and another one to a directory, which
+		// resolve only inside the subtree, but not in the root of the host.
+		subtree := func() fs.FS {
+			GinkgoHelper()
+			tmpdir := Successful(os.MkdirTemp("", "procfsroot-wormholes-test-"))
+			DeferCleanup(os.RemoveAll, tmpdir)
+			Expect(os.Mkdir(filepath.Join(tmpdir, "inside"), 0o700)).To(Succeed())
+			Expect(os.WriteFile(filepath.Join(tmpdir, "inside", "canary.txt"), []byte("inside\n"), 0o600)).To(Succeed())
+			Expect(os.Symlink("/inside/canary.txt", filepath.Join(tmpdir, "filelink"))).To(Succeed())
+			Expect(os.Symlink("/inside", filepath.Join(tmpdir, "dirlink"))).To(Succeed())
+			return Successful(whfs().Sub(tmpdir[1:]))
+		}
+
+		It("opens the destination inside the root", func() {
+			f := Successful(subtree().Open("filelink"))
+			defer func() { _ = f.Close() }()
+			Expect(Successful(io.ReadAll(f))).To(BeEquivalentTo("inside\n"))
+		})
+
+		It("stat's the destination inside the root", func() {
+			Expect(fs.Stat(subtree(), "filelink")).To(HaveField("Name()", "canary.txt"))
+		})
+
+		It("reads the destination file inside the root", func() {
+			Expect(fs.ReadFile(subtree(), "filelink")).To(BeEquivalentTo("inside\n"))
+		})
+
+		It("reads the destination directory inside the root", func() {
+			Expect(fs.ReadDir(subtree(), "dirlink")).To(ConsistOf(
+				HaveField("Name()", "canary.txt"),
+			))
+		})
+
+	})
+
 })
